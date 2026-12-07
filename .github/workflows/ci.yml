@@ -1,0 +1,98 @@
+name: CI - Citas Medicas y Docker
+
+on:
+  push:
+    branches: ["main", "master", "develop"]
+  pull_request:
+    branches: ["main", "master", "develop"]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests for citas module (temp SQLite DB)
+        env:
+          DB_PATH: /tmp/test_citas_medicas.db
+          EMAIL_MODE: simulado
+          WHATSAPP_MODE: simulado
+        run: |
+          python - << 'EOF'
+          import os
+          from app import citas, database
+
+          database.init_db()
+
+          ok1, msg1, cita1 = citas.registrar_cita(
+              paciente="Maria Lopez",
+              correo="maria.lopez@ejemplo.com",
+              especialidad="Pediatria",
+              fecha="2026-12-20",
+              hora="11:00",
+              telefono="51987654321",
+          )
+          assert ok1 and cita1 is not None, f"Fallo registro valido: {msg1}"
+          assert cita1["estado"] == "pendiente"
+
+          ok_dup, _, _ = citas.registrar_cita(
+              paciente="Pedro Ramos",
+              correo="pedro.ramos@ejemplo.com",
+              especialidad="Pediatria",
+              fecha="2026-12-20",
+              hora="11:00",
+              telefono="51987000111",
+          )
+          assert not ok_dup, "Debio bloquear horario duplicado"
+
+          ok_inv1, _, _ = citas.registrar_cita(
+              paciente="A",
+              correo="valida@ejemplo.com",
+              especialidad="Pediatria",
+              fecha="2026-12-20",
+              hora="12:00",
+          )
+          ok_inv2, _, _ = citas.registrar_cita(
+              paciente="Ana Ruiz",
+              correo="correo-no-valido",
+              especialidad="Pediatria",
+              fecha="2026-12-20",
+              hora="12:00",
+          )
+          assert not ok_inv1 and not ok_inv2, "Debio rechazar datos invalidos"
+
+          ok_can, _, cita_can = citas.cancelar_cita(int(cita1["id"]))
+          assert ok_can and cita_can["estado"] == "cancelada"
+
+          ok_reuse, msg_reuse, cita_reuse = citas.registrar_cita(
+              paciente="Pedro Ramos",
+              correo="pedro.ramos@ejemplo.com",
+              especialidad="Pediatria",
+              fecha="2026-12-20",
+              hora="11:00",
+          )
+          assert ok_reuse and cita_reuse is not None, f"Debio permitir reuso tras cancelar: {msg_reuse}"
+
+          if os.path.exists("/tmp/test_citas_medicas.db"):
+              os.remove("/tmp/test_citas_medicas.db")
+          print("Todas las pruebas de app.citas pasaron correctamente.")
+          EOF
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        run: docker build -t chatbot-medico-turnos:ci .
