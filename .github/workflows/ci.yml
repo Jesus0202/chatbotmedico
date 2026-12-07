@@ -40,7 +40,7 @@ jobs:
           ok1, msg1, cita1 = citas.registrar_cita(
               paciente="Maria Lopez",
               correo="maria.lopez@ejemplo.com",
-              especialidad="Pediatria",
+              especialidad="Pediatría",
               fecha="2026-12-20",
               hora="11:00",
               telefono="51987654321",
@@ -51,7 +51,7 @@ jobs:
           ok_dup, _, _ = citas.registrar_cita(
               paciente="Pedro Ramos",
               correo="pedro.ramos@ejemplo.com",
-              especialidad="Pediatria",
+              especialidad="Pediatría",
               fecha="2026-12-20",
               hora="11:00",
               telefono="51987000111",
@@ -61,14 +61,14 @@ jobs:
           ok_inv1, _, _ = citas.registrar_cita(
               paciente="A",
               correo="valida@ejemplo.com",
-              especialidad="Pediatria",
+              especialidad="Pediatría",
               fecha="2026-12-20",
               hora="12:00",
           )
           ok_inv2, _, _ = citas.registrar_cita(
               paciente="Ana Ruiz",
               correo="correo-no-valido",
-              especialidad="Pediatria",
+              especialidad="Pediatría",
               fecha="2026-12-20",
               hora="12:00",
           )
@@ -80,7 +80,7 @@ jobs:
           ok_reuse, msg_reuse, cita_reuse = citas.registrar_cita(
               paciente="Pedro Ramos",
               correo="pedro.ramos@ejemplo.com",
-              especialidad="Pediatria",
+              especialidad="Pediatría",
               fecha="2026-12-20",
               hora="11:00",
           )
